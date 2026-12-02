@@ -153,6 +153,18 @@ impl Operation {
                 }
                 _ => CAP_COMMUNITIES,
             },
+            Self::Direct {
+                action: DirectAction::PeerDevices { .. },
+                ..
+            } => CAP_DM_REQUESTS | crate::CAP_DM_PEER_DEVICES,
+            Self::Direct {
+                action: DirectAction::Relay { .. } | DirectAction::RelayHistory { .. },
+                ..
+            } => CAP_DM_REQUESTS | crate::CAP_DM_RELAY,
+            Self::Direct {
+                action: DirectAction::Group(_),
+                ..
+            } => CAP_DM_REQUESTS | crate::CAP_GROUP_DM,
             Self::Direct { .. } => CAP_DM_REQUESTS,
             _ => 0,
         }

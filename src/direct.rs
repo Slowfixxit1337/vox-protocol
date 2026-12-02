@@ -1,5 +1,8 @@
-use crate::social::SocialError;
+use crate::{auth::DeviceRecord, social::SocialError};
 use serde::{Deserialize, Serialize};
+
+pub const MAX_RELAY_PACKET: usize = 32 * 1024;
+pub const RELAY_PAGE_SIZE: usize = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DmPolicy {
@@ -43,6 +46,19 @@ pub enum DirectAction {
         id: [u8; 16],
         decision: Decision,
     },
+    PeerDevices {
+        id: [u8; 16],
+    },
+    Relay {
+        id: [u8; 16],
+        client_op_id: [u8; 16],
+        packet: Vec<u8>,
+    },
+    RelayHistory {
+        id: [u8; 16],
+        after: u64,
+    },
+    Group(GroupAction),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,5 +69,131 @@ pub enum DirectResult {
     },
     Updated(DirectRequest),
     PolicySet,
+    Rejected(SocialError),
+    PeerDevices {
+        username: String,
+        devices: Vec<DeviceRecord>,
+    },
+    RelayStored {
+        sequence: u64,
+    },
+    RelayPackets(Vec<RelayPacket>),
+    Group(GroupResult),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RelayPacket {
+    pub sequence: u64,
+    pub sender_device: [u8; 16],
+    pub packet: Vec<u8>,
+}
+
+pub const MAX_GROUP_DEVICES: usize = 24;
+pub const GROUP_PACKET_PAGE: usize = 4;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GroupAction {
+    List,
+    Create {
+        title: String,
+        operation: [u8; 16],
+    },
+    Open {
+        id: [u8; 16],
+    },
+    Invite {
+        id: [u8; 16],
+        username: String,
+    },
+    Answer {
+        id: [u8; 16],
+        accept: bool,
+    },
+    Remove {
+        id: [u8; 16],
+        username: String,
+    },
+    PublishPackage {
+        id: [u8; 16],
+        packet: Vec<u8>,
+    },
+    Package {
+        id: [u8; 16],
+        device: [u8; 16],
+    },
+    Commit {
+        id: [u8; 16],
+        operation: [u8; 16],
+        revision: u64,
+        epoch: u64,
+        devices: Vec<[u8; 16]>,
+        commit: Vec<u8>,
+        welcome: Option<Vec<u8>>,
+    },
+    Send {
+        id: [u8; 16],
+        operation: [u8; 16],
+        epoch: u64,
+        packet: Vec<u8>,
+    },
+    History {
+        id: [u8; 16],
+        after: u64,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GroupListing {
+    pub id: [u8; 16],
+    pub title: String,
+    pub owner: String,
+    pub invited: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GroupDevice {
+    pub username: String,
+    pub id: [u8; 16],
+    pub public_key: [u8; 32],
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GroupView {
+    pub listing: GroupListing,
+    pub owner_device: [u8; 16],
+    pub revision: u64,
+    pub epoch: u64,
+    pub frozen: bool,
+    pub members: Vec<String>,
+    pub devices: Vec<GroupDevice>,
+    pub epoch_devices: Vec<[u8; 16]>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GroupPacket {
+    pub sequence: u64,
+    pub epoch: u64,
+    pub device: [u8; 16],
+    pub body: GroupPacketBody,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GroupPacketBody {
+    Commit {
+        commit: Vec<u8>,
+        welcome: Option<Vec<u8>>,
+    },
+    Application(Vec<u8>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GroupResult {
+    List(Vec<GroupListing>),
+    Opened(GroupView),
+    Package(Option<Vec<u8>>),
+    Packets(Vec<GroupPacket>),
+    Stored { sequence: u64 },
+    Updated,
+    RekeyRequired,
     Rejected(SocialError),
 }
