@@ -1,6 +1,7 @@
 //! The public signaling contract. Media keys never appear on this wire.
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 pub mod auth;
+pub mod social;
 
 pub const MAJOR: u16 = 1;
 pub const MINOR: u16 = 0;
@@ -13,6 +14,7 @@ pub const CAP_TWO_FACTOR: u64 = 1 << 5;
 pub const CAP_TWO_FACTOR_MANAGE: u64 = 1 << 6;
 pub const CAP_DEVICE_DIRECTORY: u64 = 1 << 7;
 pub const CAP_ACCOUNT_EVENTS: u64 = 1 << 8;
+pub const CAP_SOCIAL: u64 = 1 << 9;
 pub const HEADER_LEN: usize = 19;
 pub const MAX_PAYLOAD: usize = 256 * 1024;
 pub const MAX_FRAME: usize = HEADER_LEN + MAX_PAYLOAD;
@@ -104,7 +106,11 @@ pub struct AccountEvent {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AccountChange {
-    DeviceDirectoryChanged { devices: Vec<auth::DeviceRecord> },
+    DeviceDirectoryChanged {
+        devices: Vec<auth::DeviceRecord>,
+    },
+    /// Fetch the current directory of friends and requests after this revision.
+    SocialChanged,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
