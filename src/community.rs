@@ -101,6 +101,11 @@ pub enum CommunityAction {
         channel: ChannelId,
         query: String,
     },
+    Inbox,
+    MarkRead {
+        channel: ChannelId,
+        through: u64,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -144,6 +149,15 @@ pub struct ChannelMessage {
     pub edited: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InboxEntry {
+    pub community: CommunityId,
+    pub community_name: String,
+    pub channel: ChannelId,
+    pub channel_name: String,
+    pub unread: u32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CommunityError {
     InvalidInput,
@@ -165,4 +179,5 @@ pub enum CommunityResult {
     Posted(u64),
     Updated,
     Rejected(CommunityError),
+    Inbox(Vec<InboxEntry>),
 }

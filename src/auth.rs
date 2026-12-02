@@ -15,6 +15,10 @@ use crate::{
     CAP_CONTACT_PRIVACY,
     social::{PrivacyAction, PrivacyResult},
 };
+use crate::{
+    CAP_DM_REQUESTS,
+    direct::{DirectAction, DirectResult},
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -112,6 +116,10 @@ pub enum Operation {
         session: String,
         action: CommunityAction,
     },
+    Direct {
+        session: String,
+        action: DirectAction,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -136,6 +144,7 @@ impl Operation {
             Self::SetPresence { .. } => CAP_PRESENCE,
             Self::ContactPrivacy { .. } => CAP_CONTACT_PRIVACY,
             Self::Community { .. } => CAP_COMMUNITIES,
+            Self::Direct { .. } => CAP_DM_REQUESTS,
             _ => 0,
         }
     }
@@ -196,6 +205,7 @@ pub enum Outcome {
     PresenceSet,
     ContactPrivacy(PrivacyResult),
     Community(CommunityResult),
+    Direct(DirectResult),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
