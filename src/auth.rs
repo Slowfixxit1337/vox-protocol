@@ -7,6 +7,10 @@ use crate::{
     presence::PresenceMode,
     social::{SocialAction, SocialResult},
 };
+use crate::{
+    CAP_CONTACT_PRIVACY,
+    social::{PrivacyAction, PrivacyResult},
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,6 +100,10 @@ pub enum Operation {
         session: String,
         mode: PresenceMode,
     },
+    ContactPrivacy {
+        session: String,
+        action: PrivacyAction,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -118,6 +126,7 @@ impl Operation {
             }
             Self::Social { .. } => CAP_SOCIAL,
             Self::SetPresence { .. } => CAP_PRESENCE,
+            Self::ContactPrivacy { .. } => CAP_CONTACT_PRIVACY,
             _ => 0,
         }
     }
@@ -176,6 +185,7 @@ pub enum Outcome {
     DeviceRevoked,
     Social(SocialResult),
     PresenceSet,
+    ContactPrivacy(PrivacyResult),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

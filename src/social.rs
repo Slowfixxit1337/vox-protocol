@@ -53,3 +53,17 @@ pub enum SocialError {
     DirectoryFull,
     InvalidAction,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PrivacyAction {
+    ListBlocks,
+    Block { username: String },
+    Unblock { username: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PrivacyResult {
+    BlockedContacts(Vec<String>),
+    Updated,
+    Rejected(SocialError),
+}
