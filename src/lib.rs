@@ -12,6 +12,7 @@ pub const CAP_CHANGE_PASSWORD: u64 = 1 << 4;
 pub const CAP_TWO_FACTOR: u64 = 1 << 5;
 pub const CAP_TWO_FACTOR_MANAGE: u64 = 1 << 6;
 pub const CAP_DEVICE_DIRECTORY: u64 = 1 << 7;
+pub const CAP_ACCOUNT_EVENTS: u64 = 1 << 8;
 pub const HEADER_LEN: usize = 19;
 pub const MAX_PAYLOAD: usize = 256 * 1024;
 pub const MAX_FRAME: usize = HEADER_LEN + MAX_PAYLOAD;
@@ -45,7 +46,8 @@ macro_rules! messages {
             impl Message for $name { const KIND: u16 = $kind; }
         )+
         fn known(kind: u16) -> bool {
-            [$($kind),+].contains(&kind) || matches!(kind, auth::AuthRequest::KIND | auth::AuthReply::KIND)
+            [$($kind),+].contains(&kind)
+                || matches!(kind, auth::AuthRequest::KIND | auth::AuthReply::KIND | Resume::KIND | GetAccountSnapshot::KIND)
         }
     };
 }
@@ -63,6 +65,46 @@ messages! {
     10 => AttachMedia { ticket: String, offer: SdpOffer },
     11 => GetTransportState { generation: u64 },
     12 => TransportState { generation: u64, connected: bool },
+    16 => AccountEvents { stream: [u8; 16], events: Vec<AccountEvent> },
+    17 => SnapshotRequired {},
+    19 => AccountSnapshot { cursor: EventCursor, devices: Vec<auth::DeviceRecord> },
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Resume {
+    pub session: String,
+    pub cursor: Option<EventCursor>,
+}
+
+impl Message for Resume {
+    const KIND: u16 = 15;
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GetAccountSnapshot {
+    pub session: String,
+}
+
+impl Message for GetAccountSnapshot {
+    const KIND: u16 = 18;
+}
+
+/// Sequence zero is the initial state. Sequences are contiguous within a stream.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EventCursor {
+    pub stream: [u8; 16],
+    pub sequence: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccountEvent {
+    pub sequence: u64,
+    pub change: AccountChange,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AccountChange {
+    DeviceDirectoryChanged { devices: Vec<auth::DeviceRecord> },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
