@@ -120,6 +120,10 @@ pub enum Operation {
         session: String,
         action: DirectAction,
     },
+    Call {
+        session: String,
+        action: crate::calls::CallAction,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -173,6 +177,7 @@ impl Operation {
                 ..
             } => CAP_DM_REQUESTS | crate::CAP_GROUP_DM,
             Self::Direct { .. } => CAP_DM_REQUESTS,
+            Self::Call { .. } => crate::CAP_DIRECT_CALLS,
             _ => 0,
         }
     }
@@ -234,6 +239,7 @@ pub enum Outcome {
     ContactPrivacy(PrivacyResult),
     Community(CommunityResult),
     Direct(DirectResult),
+    Call(crate::calls::CallResult),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

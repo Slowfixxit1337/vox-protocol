@@ -1,6 +1,7 @@
 //! The public signaling contract. Media keys never appear on this wire.
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 pub mod auth;
+pub mod calls;
 pub mod community;
 pub mod direct;
 pub mod presence;
@@ -29,6 +30,7 @@ pub const CAP_DM_RELAY: u64 = 1 << 17;
 pub const CAP_GROUP_DM: u64 = 1 << 18;
 pub const CAP_DM_ATTACHMENTS: u64 = 1 << 19;
 pub const CAP_VOICE_MLS: u64 = 1 << 20;
+pub const CAP_DIRECT_CALLS: u64 = 1 << 21;
 pub const MAX_VOICE_MLS_PACKET: usize = 24 * 1024;
 pub const VOICE_MLS_PAGE: usize = 4;
 pub const HEADER_LEN: usize = 19;

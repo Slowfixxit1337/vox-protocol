@@ -205,3 +205,24 @@ fn device_enrollment_transcript_binds_account_session_id_and_key() {
             == request
     );
 }
+#[test]
+fn direct_call_acceptance_has_its_own_capability() {
+    use vox_protocol::{
+        CAP_DIRECT_CALLS, MINOR,
+        auth::{AuthRequest, Operation},
+        calls::CallAction,
+        decode, encode,
+    };
+    let request = AuthRequest {
+        operation: Operation::Call {
+            session: "test-session".into(),
+            action: CallAction::Answer {
+                id: [4; 16],
+                accept: true,
+            },
+        },
+    };
+    assert_eq!(request.operation.required_capability(), CAP_DIRECT_CALLS);
+    let bytes = encode(MINOR, 2, &request).unwrap();
+    assert!(decode(&bytes).unwrap().body::<AuthRequest>().unwrap() == request);
+}
