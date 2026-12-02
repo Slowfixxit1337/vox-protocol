@@ -1,6 +1,7 @@
 //! The public signaling contract. Media keys never appear on this wire.
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 pub mod auth;
+pub mod presence;
 pub mod social;
 
 pub const MAJOR: u16 = 1;
@@ -15,6 +16,7 @@ pub const CAP_TWO_FACTOR_MANAGE: u64 = 1 << 6;
 pub const CAP_DEVICE_DIRECTORY: u64 = 1 << 7;
 pub const CAP_ACCOUNT_EVENTS: u64 = 1 << 8;
 pub const CAP_SOCIAL: u64 = 1 << 9;
+pub const CAP_PRESENCE: u64 = 1 << 10;
 pub const HEADER_LEN: usize = 19;
 pub const MAX_PAYLOAD: usize = 256 * 1024;
 pub const MAX_FRAME: usize = HEADER_LEN + MAX_PAYLOAD;
@@ -49,7 +51,7 @@ macro_rules! messages {
         )+
         fn known(kind: u16) -> bool {
             [$($kind),+].contains(&kind)
-                || matches!(kind, auth::AuthRequest::KIND | auth::AuthReply::KIND | Resume::KIND | GetAccountSnapshot::KIND)
+                || matches!(kind, auth::AuthRequest::KIND | auth::AuthReply::KIND | Resume::KIND | GetAccountSnapshot::KIND | presence::PollPresence::KIND)
         }
     };
 }
@@ -70,6 +72,7 @@ messages! {
     16 => AccountEvents { stream: [u8; 16], events: Vec<AccountEvent> },
     17 => SnapshotRequired {},
     19 => AccountSnapshot { cursor: EventCursor, devices: Vec<auth::DeviceRecord> },
+    21 => PresenceSnapshot { mode: presence::PresenceMode, friends: Vec<presence::FriendPresence> },
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]

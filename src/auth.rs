@@ -2,8 +2,9 @@
 //!
 //! These messages intentionally omit Debug because they carry credentials.
 use crate::{
-    CAP_CHANGE_PASSWORD, CAP_DEVICE_DIRECTORY, CAP_PASSWORD_RESET, CAP_SOCIAL, CAP_TWO_FACTOR,
-    CAP_TWO_FACTOR_MANAGE, Message,
+    CAP_CHANGE_PASSWORD, CAP_DEVICE_DIRECTORY, CAP_PASSWORD_RESET, CAP_PRESENCE, CAP_SOCIAL,
+    CAP_TWO_FACTOR, CAP_TWO_FACTOR_MANAGE, Message,
+    presence::PresenceMode,
     social::{SocialAction, SocialResult},
 };
 use serde::{Deserialize, Serialize};
@@ -91,6 +92,10 @@ pub enum Operation {
         session: String,
         action: SocialAction,
     },
+    SetPresence {
+        session: String,
+        mode: PresenceMode,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -112,6 +117,7 @@ impl Operation {
                 CAP_DEVICE_DIRECTORY
             }
             Self::Social { .. } => CAP_SOCIAL,
+            Self::SetPresence { .. } => CAP_PRESENCE,
             _ => 0,
         }
     }
@@ -169,6 +175,7 @@ pub enum Outcome {
     },
     DeviceRevoked,
     Social(SocialResult),
+    PresenceSet,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
