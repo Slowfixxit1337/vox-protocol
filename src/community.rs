@@ -106,6 +106,10 @@ pub enum CommunityAction {
         channel: ChannelId,
         through: u64,
     },
+    RemoveMember {
+        community: CommunityId,
+        username: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
