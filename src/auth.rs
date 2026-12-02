@@ -8,6 +8,10 @@ use crate::{
     social::{SocialAction, SocialResult},
 };
 use crate::{
+    CAP_COMMUNITIES,
+    community::{CommunityAction, CommunityResult},
+};
+use crate::{
     CAP_CONTACT_PRIVACY,
     social::{PrivacyAction, PrivacyResult},
 };
@@ -104,6 +108,10 @@ pub enum Operation {
         session: String,
         action: PrivacyAction,
     },
+    Community {
+        session: String,
+        action: CommunityAction,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -127,6 +135,7 @@ impl Operation {
             Self::Social { .. } => CAP_SOCIAL,
             Self::SetPresence { .. } => CAP_PRESENCE,
             Self::ContactPrivacy { .. } => CAP_CONTACT_PRIVACY,
+            Self::Community { .. } => CAP_COMMUNITIES,
             _ => 0,
         }
     }
@@ -186,6 +195,7 @@ pub enum Outcome {
     Social(SocialResult),
     PresenceSet,
     ContactPrivacy(PrivacyResult),
+    Community(CommunityResult),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

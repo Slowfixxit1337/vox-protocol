@@ -1,6 +1,7 @@
 //! The public signaling contract. Media keys never appear on this wire.
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 pub mod auth;
+pub mod community;
 pub mod presence;
 pub mod social;
 
@@ -18,6 +19,7 @@ pub const CAP_ACCOUNT_EVENTS: u64 = 1 << 8;
 pub const CAP_SOCIAL: u64 = 1 << 9;
 pub const CAP_PRESENCE: u64 = 1 << 10;
 pub const CAP_CONTACT_PRIVACY: u64 = 1 << 11;
+pub const CAP_COMMUNITIES: u64 = 1 << 12;
 pub const HEADER_LEN: usize = 19;
 pub const MAX_PAYLOAD: usize = 256 * 1024;
 pub const MAX_FRAME: usize = HEADER_LEN + MAX_PAYLOAD;
