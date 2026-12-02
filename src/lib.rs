@@ -28,6 +28,9 @@ pub const CAP_DM_PEER_DEVICES: u64 = 1 << 16;
 pub const CAP_DM_RELAY: u64 = 1 << 17;
 pub const CAP_GROUP_DM: u64 = 1 << 18;
 pub const CAP_DM_ATTACHMENTS: u64 = 1 << 19;
+pub const CAP_VOICE_MLS: u64 = 1 << 20;
+pub const MAX_VOICE_MLS_PACKET: usize = 24 * 1024;
+pub const VOICE_MLS_PAGE: usize = 4;
 pub const HEADER_LEN: usize = 19;
 pub const MAX_PAYLOAD: usize = 256 * 1024;
 pub const MAX_FRAME: usize = HEADER_LEN + MAX_PAYLOAD;
@@ -84,6 +87,17 @@ messages! {
     17 => SnapshotRequired {},
     19 => AccountSnapshot { cursor: EventCursor, devices: Vec<auth::DeviceRecord> },
     21 => PresenceSnapshot { mode: presence::PresenceMode, friends: Vec<presence::FriendPresence> },
+    22 => PublishVoiceMls { generation: u64, packet: Vec<u8> },
+    23 => ReadVoiceMls { generation: u64, after: u64 },
+    24 => VoiceMlsPublished { sequence: u64 },
+    25 => VoiceMlsPage { generation: u64, participants: Vec<[u8; 16]>, packets: Vec<VoiceMlsPacket> },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VoiceMlsPacket {
+    pub sequence: u64,
+    pub device: [u8; 16],
+    pub packet: Vec<u8>,
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -160,17 +174,26 @@ pub fn negotiate_with(
     hello: &ClientHello,
     supported: u64,
 ) -> Result<ServerHello, WireError> {
-    if major != MAJOR || hello.min_minor > hello.max_minor || hello.min_minor > MINOR {
+    if major != MAJOR {
         return Err(WireError::UnsupportedVersion);
     }
+    let minor = common_minor(MINOR, hello.min_minor, hello.max_minor)?;
     let capabilities = hello.capabilities & supported;
     if capabilities & CAP_FRAME_E2EE == 0 || hello.required & !capabilities != 0 {
         return Err(WireError::UnsupportedFeature);
     }
     Ok(ServerHello {
-        minor: MINOR,
+        minor,
         capabilities,
     })
+}
+
+fn common_minor(server_max: u16, client_min: u16, client_max: u16) -> Result<u16, WireError> {
+    let highest = server_max.min(client_max);
+    if highest < client_min {
+        return Err(WireError::UnsupportedVersion);
+    }
+    Ok(highest)
 }
 
 pub fn encode<M: Message>(minor: u16, request_id: u64, message: &M) -> Result<Vec<u8>, WireError> {
@@ -194,10 +217,19 @@ pub struct Envelope<'a> {
     pub minor: u16,
     pub kind: u16,
     pub request_id: u64,
+    flags: u8,
     payload: &'a [u8],
 }
 
 impl Envelope<'_> {
+    pub fn is_required(&self) -> bool {
+        self.flags & REQUIRED != 0
+    }
+
+    pub fn is_known(&self) -> bool {
+        known(self.kind)
+    }
+
     pub fn body<M: Message>(&self) -> Result<M, WireError> {
         if self.kind != M::KIND {
             return Err(WireError::WrongKind);
@@ -234,6 +266,19 @@ pub fn decode(frame: &[u8]) -> Result<Envelope<'_>, WireError> {
         minor,
         kind,
         request_id: u64::from_be_bytes(header[7..15].try_into().unwrap()),
+        flags,
         payload,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn minor_selection_stays_within_both_ranges() {
+        assert_eq!(common_minor(5, 1, 3), Ok(3));
+        assert_eq!(common_minor(3, 1, 5), Ok(3));
+        assert_eq!(common_minor(1, 2, 5), Err(WireError::UnsupportedVersion));
+    }
 }

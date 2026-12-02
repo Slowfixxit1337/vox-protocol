@@ -1,6 +1,23 @@
 use vox_protocol::*;
 
 #[test]
+fn voice_mls_page_keeps_generation_and_sender() {
+    let page = VoiceMlsPage {
+        generation: 42,
+        participants: vec![[1; 16], [2; 16]],
+        packets: vec![VoiceMlsPacket {
+            sequence: 1,
+            device: [2; 16],
+            packet: vec![9, 8, 7],
+        }],
+    };
+    let wire = encode(MINOR, 12, &page).unwrap();
+    let reply = decode(&wire).unwrap();
+    assert_eq!(reply.kind, 25);
+    assert_eq!(reply.body::<VoiceMlsPage>().unwrap(), page);
+}
+
+#[test]
 fn hello_v1_has_stable_wire_bytes() {
     let hello = ClientHello {
         min_minor: 0,
@@ -47,7 +64,30 @@ fn unknown_optional_is_skippable_and_unknown_required_is_rejected() {
     frame[4..6].copy_from_slice(&999u16.to_be_bytes());
     assert!(matches!(decode(&frame), Err(WireError::UnsupportedFeature)));
     frame[6] = 0;
-    assert_eq!(decode(&frame).unwrap().kind, 999);
+    let optional = decode(&frame).unwrap();
+    assert_eq!(optional.kind, 999);
+    assert!(!optional.is_required());
+    assert!(!optional.is_known());
+
+    let frame = encode(MINOR, 12, &TrackEnded { track: Track::Mic }).unwrap();
+    let required = decode(&frame).unwrap();
+    assert!(required.is_required());
+    assert!(required.is_known());
+}
+
+#[test]
+fn hello_rejects_non_overlapping_and_inverted_minor_ranges() {
+    let mut hello = ClientHello {
+        min_minor: MINOR + 1,
+        max_minor: MINOR + 2,
+        capabilities: CAP_FRAME_E2EE,
+        required: CAP_FRAME_E2EE,
+    };
+    assert_eq!(negotiate(MAJOR, &hello), Err(WireError::UnsupportedVersion));
+    hello.max_minor = MINOR;
+    assert_eq!(negotiate(MAJOR, &hello), Err(WireError::UnsupportedVersion));
+    hello.min_minor = 0;
+    assert_eq!(negotiate(MAJOR, &hello).unwrap().minor, MINOR);
 }
 
 #[test]
