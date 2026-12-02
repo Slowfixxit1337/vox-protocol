@@ -23,6 +23,7 @@ pub const CAP_CONTACT_PRIVACY: u64 = 1 << 11;
 pub const CAP_COMMUNITIES: u64 = 1 << 12;
 pub const CAP_DM_REQUESTS: u64 = 1 << 13;
 pub const CAP_COMMUNITY_MARKS: u64 = 1 << 14;
+pub const CAP_COMMUNITY_OWNERSHIP: u64 = 1 << 15;
 pub const HEADER_LEN: usize = 19;
 pub const MAX_PAYLOAD: usize = 256 * 1024;
 pub const MAX_FRAME: usize = HEADER_LEN + MAX_PAYLOAD;

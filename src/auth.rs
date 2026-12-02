@@ -148,6 +148,9 @@ impl Operation {
                 | CommunityAction::SetReaction { .. }
                 | CommunityAction::SetPinned { .. }
                 | CommunityAction::Pinned { .. } => CAP_COMMUNITIES | crate::CAP_COMMUNITY_MARKS,
+                CommunityAction::TransferOwnership { .. } => {
+                    CAP_COMMUNITIES | crate::CAP_COMMUNITY_OWNERSHIP
+                }
                 _ => CAP_COMMUNITIES,
             },
             Self::Direct { .. } => CAP_DM_REQUESTS,

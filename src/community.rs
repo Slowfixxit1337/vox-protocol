@@ -128,6 +128,10 @@ pub enum CommunityAction {
     Pinned {
         channel: ChannelId,
     },
+    TransferOwnership {
+        community: CommunityId,
+        username: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
