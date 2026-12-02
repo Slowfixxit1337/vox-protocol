@@ -143,7 +143,13 @@ impl Operation {
             Self::Social { .. } => CAP_SOCIAL,
             Self::SetPresence { .. } => CAP_PRESENCE,
             Self::ContactPrivacy { .. } => CAP_CONTACT_PRIVACY,
-            Self::Community { .. } => CAP_COMMUNITIES,
+            Self::Community { action, .. } => match action {
+                CommunityAction::Marks { .. }
+                | CommunityAction::SetReaction { .. }
+                | CommunityAction::SetPinned { .. }
+                | CommunityAction::Pinned { .. } => CAP_COMMUNITIES | crate::CAP_COMMUNITY_MARKS,
+                _ => CAP_COMMUNITIES,
+            },
             Self::Direct { .. } => CAP_DM_REQUESTS,
             _ => 0,
         }

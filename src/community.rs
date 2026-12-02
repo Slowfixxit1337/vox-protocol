@@ -110,6 +110,24 @@ pub enum CommunityAction {
         community: CommunityId,
         username: String,
     },
+    Marks {
+        channel: ChannelId,
+        message: u64,
+    },
+    SetReaction {
+        channel: ChannelId,
+        message: u64,
+        reaction: Reaction,
+        active: bool,
+    },
+    SetPinned {
+        channel: ChannelId,
+        message: u64,
+        pinned: bool,
+    },
+    Pinned {
+        channel: ChannelId,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -163,6 +181,22 @@ pub struct InboxEntry {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Reaction {
+    Like,
+    Heart,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MessageMarks {
+    pub id: u64,
+    pub pinned: bool,
+    pub likes: u32,
+    pub hearts: u32,
+    pub liked: bool,
+    pub hearted: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CommunityError {
     InvalidInput,
     Unavailable,
@@ -184,4 +218,5 @@ pub enum CommunityResult {
     Updated,
     Rejected(CommunityError),
     Inbox(Vec<InboxEntry>),
+    Marks(MessageMarks),
 }
