@@ -162,6 +162,13 @@ impl Operation {
                 ..
             } => CAP_DM_REQUESTS | crate::CAP_DM_RELAY,
             Self::Direct {
+                action:
+                    DirectAction::Attachment(_)
+                    | DirectAction::RelayAttachment { .. }
+                    | DirectAction::Group(crate::direct::GroupAction::SendAttachment { .. }),
+                ..
+            } => CAP_DM_REQUESTS | crate::CAP_DM_ATTACHMENTS,
+            Self::Direct {
                 action: DirectAction::Group(_),
                 ..
             } => CAP_DM_REQUESTS | crate::CAP_GROUP_DM,

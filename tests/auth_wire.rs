@@ -5,6 +5,42 @@ use vox_protocol::{
 };
 
 #[test]
+fn attachments_negotiate_separately_and_round_trip() {
+    use vox_protocol::{
+        CAP_DM_ATTACHMENTS, CAP_DM_REQUESTS,
+        direct::{ATTACHMENT_BLOCK, AttachmentAction, AttachmentScope, DirectAction},
+    };
+    let baseline = CAP_AUTH | CAP_FRAME_E2EE | CAP_DM_REQUESTS;
+    let hello = ClientHello {
+        min_minor: 0,
+        max_minor: 0,
+        capabilities: baseline | CAP_DM_ATTACHMENTS,
+        required: baseline | CAP_DM_ATTACHMENTS,
+    };
+    assert!(negotiate_with(MAJOR, &hello, baseline).is_err());
+    assert!(negotiate_with(MAJOR, &hello, hello.capabilities).is_ok());
+    let request = AuthRequest {
+        operation: Operation::Direct {
+            session: "synthetic session".into(),
+            action: DirectAction::Attachment(AttachmentAction::Put {
+                scope: AttachmentScope::Group([1; 16]),
+                object: [2; 16],
+                epoch: 3,
+                count: 2,
+                index: 0,
+                ciphertext: vec![4; ATTACHMENT_BLOCK + 16],
+            }),
+        },
+    };
+    assert_eq!(
+        request.operation.required_capability(),
+        CAP_DM_REQUESTS | CAP_DM_ATTACHMENTS
+    );
+    let bytes = encode(0, 7, &request).unwrap();
+    assert!(decode(&bytes).unwrap().body::<AuthRequest>().unwrap() == request);
+}
+
+#[test]
 fn auth_capability_and_operations_round_trip() {
     let hello = ClientHello {
         min_minor: 0,

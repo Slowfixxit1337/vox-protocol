@@ -59,6 +59,12 @@ pub enum DirectAction {
         after: u64,
     },
     Group(GroupAction),
+    Attachment(AttachmentAction),
+    RelayAttachment {
+        id: [u8; 16],
+        object: [u8; 16],
+        packet: Vec<u8>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,6 +85,41 @@ pub enum DirectResult {
     },
     RelayPackets(Vec<RelayPacket>),
     Group(GroupResult),
+    Attachment(AttachmentResult),
+}
+
+pub const ATTACHMENT_BLOCK: usize = 96 * 1024;
+pub const MAX_ATTACHMENT_SIZE: usize = 8 * 1024 * 1024;
+pub const MAX_ATTACHMENT_BLOCKS: u32 = MAX_ATTACHMENT_SIZE.div_ceil(ATTACHMENT_BLOCK) as u32;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AttachmentScope {
+    Direct([u8; 16]),
+    Group([u8; 16]),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AttachmentAction {
+    Put {
+        scope: AttachmentScope,
+        object: [u8; 16],
+        epoch: u64,
+        count: u32,
+        index: u32,
+        ciphertext: Vec<u8>,
+    },
+    Read {
+        scope: AttachmentScope,
+        object: [u8; 16],
+        index: u32,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AttachmentResult {
+    Stored,
+    Block(Vec<u8>),
+    Rejected(SocialError),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -139,6 +180,12 @@ pub enum GroupAction {
     History {
         id: [u8; 16],
         after: u64,
+    },
+    SendAttachment {
+        id: [u8; 16],
+        object: [u8; 16],
+        epoch: u64,
+        packet: Vec<u8>,
     },
 }
 

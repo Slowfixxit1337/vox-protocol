@@ -27,6 +27,7 @@ pub const CAP_COMMUNITY_OWNERSHIP: u64 = 1 << 15;
 pub const CAP_DM_PEER_DEVICES: u64 = 1 << 16;
 pub const CAP_DM_RELAY: u64 = 1 << 17;
 pub const CAP_GROUP_DM: u64 = 1 << 18;
+pub const CAP_DM_ATTACHMENTS: u64 = 1 << 19;
 pub const HEADER_LEN: usize = 19;
 pub const MAX_PAYLOAD: usize = 256 * 1024;
 pub const MAX_FRAME: usize = HEADER_LEN + MAX_PAYLOAD;
